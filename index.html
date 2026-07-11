@@ -1,0 +1,934 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>VIORZZ AI V15 🍀 — Order Center</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@500;700;900&family=Rubik:wght@400;500;600;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* =========================================================
+   VIORZZ AI V15 — DESIGN TOKENS
+   bg-void #0a0118 | bg-panel #150929 | neon-pink #ff2e88
+   neon-cyan #23f0ff | neon-gold #ffd23f | text-soft #e8e0ff
+========================================================= */
+:root{
+  --void:#0a0118;
+  --panel:#150929;
+  --panel2:#1c0f38;
+  --pink:#ff2e88;
+  --cyan:#23f0ff;
+  --gold:#ffd23f;
+  --soft:#e8e0ff;
+  --muted:#9b8ec4;
+  --line:rgba(232,224,255,.14);
+  --glass:rgba(255,255,255,.06);
+  --glass-strong:rgba(255,255,255,.10);
+  --glass-line:rgba(255,255,255,.22);
+  --glass-blur:18px;
+  --font-display:'Orbitron',sans-serif;
+  --font-body:'Rubik',sans-serif;
+  --font-mono:'Share Tech Mono',monospace;
+}
+*{box-sizing:border-box; margin:0; padding:0;}
+html{scroll-behavior:smooth;}
+body{
+  background:var(--void);
+  color:var(--soft);
+  font-family:var(--font-body);
+  overflow-x:hidden;
+  min-height:100vh;
+}
+::selection{background:var(--pink); color:var(--void);}
+::-webkit-scrollbar{width:8px;}
+::-webkit-scrollbar-track{background:var(--void);}
+::-webkit-scrollbar-thumb{background:linear-gradient(var(--pink),var(--cyan)); border-radius:8px;}
+
+a{color:inherit; text-decoration:none;}
+button{font-family:inherit; cursor:pointer;}
+
+/* ---------- BOOT / INTRO OVERLAY (signature element) ---------- */
+#boot{
+  position:fixed; inset:0; background:var(--void); z-index:9999;
+  display:flex; flex-direction:column; align-items:center; justify-content:center;
+  gap:14px; transition:opacity .8s ease, visibility .8s ease;
+}
+#boot.hide{opacity:0; visibility:hidden; pointer-events:none;}
+#boot .glitch{
+  font-family:var(--font-display); font-weight:900; font-size:clamp(28px,6vw,54px);
+  color:var(--soft); position:relative; letter-spacing:2px;
+  text-shadow:0 0 18px rgba(35,240,255,.6);
+  animation:flicker 2.4s infinite;
+}
+@keyframes flicker{
+  0%,19%,21%,23%,25%,54%,56%,100%{opacity:1;}
+  20%,24%,55%{opacity:.35;}
+}
+#boot .bar{width:min(320px,70vw); height:3px; background:var(--panel2); border-radius:4px; overflow:hidden;}
+#boot .bar i{display:block; height:100%; width:0%; background:linear-gradient(90deg,var(--pink),var(--cyan)); animation:load 1.8s ease forwards;}
+@keyframes load{to{width:100%;}}
+#boot .label{font-family:var(--font-mono); font-size:12px; color:var(--muted); letter-spacing:3px; text-transform:uppercase;}
+
+/* ---------- LIVE-WALLPAPER BACKGROUND ---------- */
+#bgLayer{position:fixed; inset:0; z-index:-3; overflow:hidden; background:var(--void);}
+#bgVideo{
+  position:absolute; inset:0; width:100%; height:100%; object-fit:cover;
+  opacity:.85; filter:saturate(1.15) contrast(1.03);
+}
+#bgCanvas{position:absolute; inset:0; width:100%; height:100%;}
+#bgLayer::after{
+  content:''; position:absolute; inset:0;
+  background:
+    radial-gradient(ellipse at 20% 10%, rgba(255,46,136,.16), transparent 55%),
+    radial-gradient(ellipse at 85% 85%, rgba(35,240,255,.14), transparent 55%),
+    linear-gradient(180deg, rgba(10,1,24,.25), rgba(10,1,24,.45) 60%, rgba(10,1,24,.6) 100%);
+}
+.scanlines{position:fixed; inset:0; z-index:-2; pointer-events:none; opacity:.12;
+  background:repeating-linear-gradient(0deg, #fff 0 1px, transparent 1px 3px);
+  mix-blend-mode:overlay;
+}
+
+/* ---------- NAVBAR ---------- */
+header{
+  position:sticky; top:0; z-index:200;
+  backdrop-filter:blur(var(--glass-blur)) saturate(1.3);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.3);
+  background:rgba(10,1,24,.28);
+  border-bottom:1px solid var(--glass-line);
+}
+.nav-wrap{max-width:1200px; margin:0 auto; padding:14px 20px; display:flex; align-items:center; justify-content:space-between; gap:16px;}
+.logo{font-family:var(--font-display); font-weight:900; font-size:20px; letter-spacing:1px;
+  background:linear-gradient(90deg,var(--pink),var(--gold),var(--cyan)); -webkit-background-clip:text; background-clip:text; color:transparent;
+  background-size:200% auto; animation:hue 6s linear infinite;}
+@keyframes hue{to{background-position:200% center;}}
+.logo small{display:block; font-family:var(--font-mono); font-size:10px; letter-spacing:3px; color:var(--muted); -webkit-text-fill-color:var(--muted);}
+#musicBtn{
+  width:42px; height:42px; border-radius:50%; border:1px solid var(--glass-line);
+  background:var(--glass); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  color:var(--cyan); font-size:16px;
+  display:flex; align-items:center; justify-content:center;
+  box-shadow:0 0 12px rgba(35,240,255,.25);
+}
+
+/* ---------- HERO ---------- */
+.hero{max-width:1200px; margin:0 auto; padding:80px 20px 40px; text-align:center;}
+.eyebrow{font-family:var(--font-mono); font-size:12px; letter-spacing:4px; color:var(--gold); text-transform:uppercase;}
+.hero h1{
+  font-family:var(--font-display); font-weight:900; font-size:clamp(30px,6vw,58px);
+  line-height:1.05; margin:14px 0; text-shadow:0 0 30px rgba(255,46,136,.35);
+}
+.hero p{color:var(--muted); max-width:560px; margin:0 auto; font-size:15px;}
+.hero-cta{display:flex; gap:12px; justify-content:center; margin-top:26px; flex-wrap:wrap;}
+.btn{
+  padding:13px 26px; border-radius:999px; font-weight:700; font-size:14px;
+  border:1px solid var(--line); transition:transform .2s, box-shadow .2s;
+}
+.btn:active{transform:scale(.96);}
+.btn-primary{background:linear-gradient(90deg,var(--pink),#a02bff); color:#fff; box-shadow:0 8px 24px rgba(255,46,136,.35);}
+.btn-primary:hover{box-shadow:0 8px 30px rgba(255,46,136,.55);}
+.btn-ghost{background:rgba(232,224,255,.06); color:var(--soft);}
+.btn-ghost:hover{background:rgba(232,224,255,.12);}
+
+/* ---------- ABOUT / TENTANG BOT ---------- */
+.about{max-width:1200px; margin:0 auto; padding:10px 20px 30px; scroll-margin-top:150px;}
+.about-inner{
+  border:1px solid var(--glass-line); border-radius:22px; padding:28px 24px;
+  background:linear-gradient(160deg, var(--glass-strong), var(--glass));
+  backdrop-filter:blur(var(--glass-blur)) saturate(1.4);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.4);
+  box-shadow:0 8px 32px rgba(0,0,0,.25), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.about h2{font-family:var(--font-display); font-size:clamp(20px,3.4vw,26px); margin:8px 0 10px; letter-spacing:.5px;}
+.about-inner > p{color:var(--muted); font-size:14px; max-width:720px; line-height:1.6; margin-bottom:20px;}
+.info-grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(210px,1fr)); gap:14px;}
+.info-card{
+  border:1px solid var(--line); border-radius:14px; padding:16px;
+  background:var(--glass); backdrop-filter:blur(10px); -webkit-backdrop-filter:blur(10px);
+  transition:border-color .2s, transform .2s, background .2s;
+}
+.info-card:hover{border-color:rgba(255,46,136,.5); background:var(--glass-strong); transform:translateY(-3px);}
+.info-card .ic{font-size:22px; margin-bottom:8px; display:block;}
+.info-card h4{font-size:14px; margin-bottom:6px;}
+.info-card p{font-size:12.5px; color:var(--muted); line-height:1.5;}
+
+/* ---------- CATEGORY TABS ---------- */
+.tabs{position:sticky; top:70px; z-index:150; max-width:1200px; margin:0 auto; padding:10px 20px;
+  display:flex; gap:8px; overflow-x:auto; scrollbar-width:none;}
+.tabs::-webkit-scrollbar{display:none;}
+.tab{
+  flex:0 0 auto; padding:9px 16px; border-radius:999px; font-size:13px; font-weight:600;
+  border:1px solid var(--glass-line); background:var(--glass);
+  backdrop-filter:blur(12px); -webkit-backdrop-filter:blur(12px); color:var(--muted);
+  white-space:nowrap; transition:background .2s;
+}
+.tab.active{background:linear-gradient(90deg,var(--pink),var(--cyan)); color:var(--void); border-color:transparent;}
+
+/* ---------- CATEGORY SECTIONS ---------- */
+main{max-width:1200px; margin:0 auto; padding:20px 20px 80px;}
+.category{display:block; animation:fadein .5s ease; scroll-margin-top:150px;}
+.category + .category{margin-top:34px; padding-top:34px; border-top:1px solid var(--line);}
+@keyframes fadein{from{opacity:0; transform:translateY(8px);} to{opacity:1; transform:none;}}
+.category-head{margin:26px 0 16px; display:flex; align-items:center; gap:12px;}
+.category-head .icon{font-size:26px;}
+.category-head h2{font-family:var(--font-display); font-size:20px; letter-spacing:.5px;}
+.category-head p{color:var(--muted); font-size:13px; margin-top:2px;}
+
+.grid{display:grid; grid-template-columns:repeat(auto-fill,minmax(240px,1fr)); gap:16px;}
+
+/* ---------- CARD ---------- */
+.card{
+  position:relative; border-radius:18px; border:1px solid var(--glass-line);
+  background:linear-gradient(160deg, var(--glass-strong), var(--glass));
+  backdrop-filter:blur(var(--glass-blur)) saturate(1.4);
+  -webkit-backdrop-filter:blur(var(--glass-blur)) saturate(1.4);
+  padding:0; overflow:hidden;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.14);
+  transition:transform .25s ease, box-shadow .25s ease, border-color .25s ease, background .25s ease;
+}
+.card:hover{transform:translateY(-4px); border-color:rgba(35,240,255,.5); background:linear-gradient(160deg, rgba(255,255,255,.14), rgba(255,255,255,.05)); box-shadow:0 12px 30px rgba(0,0,0,.35), inset 0 1px 0 rgba(255,255,255,.2);}
+.card.tier-permanent{border-color:rgba(255,210,63,.55);}
+.card .thumb{
+  height:110px; display:flex; align-items:center; justify-content:center; font-size:38px;
+  background:
+    radial-gradient(circle at 30% 20%, rgba(255,46,136,.3), transparent 60%),
+    radial-gradient(circle at 80% 80%, rgba(35,240,255,.25), transparent 60%),
+    rgba(10,1,24,.15);
+  border-bottom:1px solid var(--glass-line);
+  overflow:hidden;
+}
+.card .thumb img{
+  width:100%; height:100%; object-fit:cover; display:block;
+}
+.card .thumb .thumb-fallback{font-size:38px;}
+.card .badge{
+  position:absolute; top:10px; right:10px; font-family:var(--font-mono); font-size:10px;
+  padding:4px 9px; border-radius:999px; background:rgba(255,210,63,.15); color:var(--gold);
+  border:1px solid rgba(255,210,63,.4); letter-spacing:1px; text-transform:uppercase;
+}
+.card .body{padding:16px;}
+.card .tier{font-family:var(--font-mono); font-size:11px; letter-spacing:2px; color:var(--cyan); text-transform:uppercase;}
+.card h3{font-size:16px; margin:4px 0 8px; font-family:var(--font-body); font-weight:700;}
+.card .price{font-family:var(--font-mono); font-size:22px; color:var(--soft); margin-bottom:10px;}
+.card .price span{font-size:12px; color:var(--muted); font-family:var(--font-body);}
+.card ul{list-style:none; margin-bottom:14px; display:flex; flex-direction:column; gap:6px;}
+.card ul li{font-size:12.5px; color:var(--muted); display:flex; gap:6px; align-items:flex-start;}
+.card ul li::before{content:'✦'; color:var(--pink); flex:0 0 auto;}
+.card .order-btn{
+  width:100%; padding:11px; border-radius:12px; border:1px solid var(--line);
+  background:rgba(255,46,136,.12); color:#fff; font-weight:700; font-size:13px;
+  transition:background .2s;
+}
+.card .order-btn:hover{background:linear-gradient(90deg,var(--pink),var(--cyan)); color:var(--void);}
+
+/* ---------- MODAL ---------- */
+.modal-overlay{
+  position:fixed; inset:0; background:rgba(5,0,12,.45); backdrop-filter:blur(10px);
+  -webkit-backdrop-filter:blur(10px);
+  z-index:500; display:none; align-items:center; justify-content:center; padding:16px;
+}
+.modal-overlay.open{display:flex;}
+.modal{
+  width:100%; max-width:420px; max-height:90vh; overflow-y:auto;
+  background:linear-gradient(170deg, rgba(21,9,41,.55), rgba(13,4,32,.55));
+  backdrop-filter:blur(24px) saturate(1.4); -webkit-backdrop-filter:blur(24px) saturate(1.4);
+  border:1px solid var(--glass-line); border-radius:20px; padding:22px;
+  box-shadow:0 0 60px rgba(255,46,136,.15), inset 0 1px 0 rgba(255,255,255,.12);
+}
+.modal-head{display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;}
+.modal-head h3{font-family:var(--font-display); font-size:16px;}
+.modal-close{width:30px; height:30px; border-radius:50%; border:1px solid var(--line); background:transparent; color:var(--muted); font-size:16px;}
+.step{display:none;}
+.step.active{display:block; animation:fadein .3s ease;}
+.summary-row{display:flex; justify-content:space-between; font-size:13px; padding:8px 0; border-bottom:1px dashed var(--line); color:var(--muted);}
+.summary-row b{color:var(--soft); font-weight:600;}
+.qris-box{background:#fff; border-radius:16px; padding:14px; display:flex; align-items:center; justify-content:center; margin:14px 0;}
+.qris-box img{width:100%; max-width:230px; display:block;}
+.countdown{text-align:center; font-family:var(--font-mono); font-size:26px; color:var(--gold); margin-bottom:14px; letter-spacing:2px;}
+.countdown span{font-size:11px; color:var(--muted); display:block; font-family:var(--font-body); letter-spacing:1px;}
+.field{margin-bottom:14px;}
+.field label{display:block; font-size:12px; color:var(--muted); margin-bottom:6px; letter-spacing:.5px;}
+.field input[type=text],.field input[type=tel]{
+  width:100%; padding:11px 13px; border-radius:10px; border:1px solid var(--glass-line);
+  background:var(--glass); backdrop-filter:blur(8px); color:var(--soft); font-size:14px;
+}
+.field input:focus{outline:2px solid var(--cyan); outline-offset:1px;}
+.upload-box{
+  border:1.5px dashed var(--glass-line); border-radius:12px; padding:16px; text-align:center;
+  cursor:pointer; font-size:13px; color:var(--muted); position:relative; overflow:hidden;
+  background:var(--glass); backdrop-filter:blur(8px);
+}
+.upload-box.has-file{border-color:var(--cyan); color:var(--cyan);}
+.upload-box input{position:absolute; inset:0; opacity:0; cursor:pointer;}
+.upload-preview{max-width:100%; max-height:140px; border-radius:8px; margin-top:10px; display:none;}
+.modal-actions{display:flex; gap:10px; margin-top:16px;}
+.modal-actions .btn{flex:1; text-align:center;}
+.note{font-size:11.5px; color:var(--muted); background:rgba(35,240,255,.06); border:1px solid rgba(35,240,255,.2); padding:10px 12px; border-radius:10px; margin-top:10px; line-height:1.5;}
+.order-id{font-family:var(--font-mono); font-size:12px; color:var(--gold); text-align:center; margin-bottom:8px;}
+
+/* ---------- FOOTER ---------- */
+footer{border-top:1px solid var(--line); padding:30px 20px; text-align:center; color:var(--muted); font-size:12px;}
+footer b{color:var(--soft);}
+
+/* ---------- MUSIC TOAST ---------- */
+.toast{
+  position:fixed; bottom:20px; left:50%; transform:translateX(-50%) translateY(20px);
+  background:var(--panel); border:1px solid var(--line); padding:10px 18px; border-radius:999px;
+  font-size:12.5px; opacity:0; transition:all .3s ease; z-index:600; pointer-events:none;
+}
+.toast.show{opacity:1; transform:translateX(-50%) translateY(0);}
+
+@media(max-width:520px){
+  .hero{padding:60px 16px 30px;}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));}
+}
+@media (prefers-reduced-motion: reduce){
+  *{animation-duration:.001ms !important; animation-iteration-count:1 !important; transition:none !important;}
+}
+</style>
+</head>
+<body>
+
+<!-- ============ BOOT INTRO ============ -->
+<div id="boot">
+  <div class="glitch">VIORZZ AI V15 🍀</div>
+  <div class="bar"><i></i></div>
+  <div class="label">Menghubungkan ke sistem...</div>
+</div>
+
+<!-- ============ LIVE BACKGROUND ============ -->
+<div id="bgLayer">
+  <!-- 🔧 GANTI src di bawah dengan link video anime looping milikmu (mp4). Kalau belum diganti, background otomatis pakai partikel animasi. -->
+  <video id="bgVideo" autoplay muted loop playsinline>
+    <source src="https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_121832_444_b1a0rm7q.mp4" type="video/mp4">
+  </video>
+  <canvas id="bgCanvas"></canvas>
+</div>
+<div class="scanlines"></div>
+
+<!-- 🔧 GANTI src di bawah dengan link musik instrumental anime/lofi milikmu (mp3) -->
+<audio id="bgm" loop>
+  <source src="https://raw.githubusercontent.com/ZrooPro/SaveDat2/main/uploads/20260711_131547_804_ihxchvjf.mp3" type="audio/mpeg">
+</audio>
+
+<!-- ============ HEADER ============ -->
+<header>
+  <div class="nav-wrap">
+    <div class="logo">VIORZZ AI V15 🍀<small>ORDER CENTER</small></div>
+    <button id="musicBtn" title="Musik">🔇</button>
+  </div>
+</header>
+
+<!-- ============ HERO ============ -->
+<section class="hero">
+  <div class="eyebrow">// Sistem Otomatis 24 Jam</div>
+  <h1>Upgrade Akses,<br>Sewa Bot & Script Sekali Klik</h1>
+  <p>Pilih paket, scan QRIS, upload bukti, isi data — pesanan langsung tersusun rapi dan terkirim ke developer. Semua otomatis, tanpa ribet.</p>
+  <div class="hero-cta">
+    <a href="#tabs-anchor" class="btn btn-primary">🍀 Lihat Semua Paket</a>
+    <a href="#" id="ctaWa" class="btn btn-ghost">💬 Chat Developer</a>
+  </div>
+  <div class="hero-cta" style="margin-top:10px;">
+    <a href="#" id="ctaChannel" target="_blank" class="btn btn-ghost" title="VIORZZ AI V15 │ PUBLIC">📢 Saluran Resmi</a>
+    <a href="#" id="ctaGroup" target="_blank" class="btn btn-ghost">👥 Grup Bot</a>
+  </div>
+</section>
+
+<!-- ============ TENTANG BOT ============ -->
+<section class="about" id="about">
+  <div class="about-inner">
+    <div class="eyebrow">// Tentang Bot</div>
+    <h2 id="aboutTitle"></h2>
+    <p id="aboutDesc"></p>
+    <div class="info-grid" id="infoGrid"></div>
+  </div>
+</section>
+
+<!-- ============ TABS ============ -->
+<div id="tabs-anchor"></div>
+<nav class="tabs" id="tabs"></nav>
+
+<main id="mainContent"></main>
+
+<footer>
+  <p><b>VIORZZ AI V15 🍀</b> Semua transaksi diverifikasi manual oleh developer melalui WhatsApp.</p>
+  <p style="margin-top:6px;">Owner &amp; Developer Only • Script tidak diperjualbelikan ke pihak tidak bertanggung jawab.</p>
+  <p style="margin-top:14px;">
+    <a href="#" id="footerChannel" target="_blank" title="VIORZZ AI V15 │ PUBLIC">📢 Saluran Resmi</a>
+    &nbsp;•&nbsp;
+    <a href="#" id="footerGroup" target="_blank">👥 Grup Bot</a>
+  </p>
+</footer>
+
+<div class="toast" id="toast"></div>
+
+<!-- ============ MODAL: ORDER FLOW ============ -->
+<div class="modal-overlay" id="modalOverlay">
+  <div class="modal">
+    <div class="modal-head">
+      <h3 id="modalTitle">Order Paket</h3>
+      <button class="modal-close" onclick="closeModal()">✕</button>
+    </div>
+
+    <!-- STEP 1: RINGKASAN -->
+    <div class="step active" id="step1">
+      <div class="order-id" id="orderIdDisplay"></div>
+      <div class="summary-row"><span>Kategori</span><b id="sumKategori"></b></div>
+      <div class="summary-row"><span>Paket / Durasi</span><b id="sumDurasi"></b></div>
+      <div class="summary-row"><span>Total Harga</span><b id="sumHarga"></b></div>
+      <div class="note">Klik lanjut untuk menampilkan QRIS pembayaran. Kode berlaku selama waktu countdown berjalan.</div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="closeModal()">Batal</button>
+        <button class="btn btn-primary" onclick="goStep(2)">Lanjut Bayar</button>
+      </div>
+    </div>
+
+    <!-- STEP 2: QRIS -->
+    <div class="step" id="step2">
+      <div class="countdown" id="countdown">15:00<span>Sisa waktu pembayaran</span></div>
+      <div class="qris-box"><img id="qrisImg" alt="QRIS Pembayaran"></div>
+      <div class="summary-row"><span>Total Bayar</span><b id="sumHarga2"></b></div>
+      <div class="note">Scan QRIS di atas menggunakan e-wallet / m-banking apapun. Ganti QRISTRING di kode dengan merchant string QRIS asli milikmu.</div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="goStep(1)">Kembali</button>
+        <button class="btn btn-primary" onclick="goStep(3)">Sudah Bayar</button>
+      </div>
+    </div>
+
+    <!-- STEP 3: BUKTI + DATA -->
+    <div class="step" id="step3">
+      <div class="field">
+        <label>Bukti Pembayaran</label>
+        <div class="upload-box" id="uploadBox">
+          <span id="uploadLabel">📎 Klik untuk upload screenshot bukti bayar</span>
+          <input type="file" id="proofInput" accept="image/*">
+          <img id="proofPreview" class="upload-preview">
+        </div>
+      </div>
+      <div class="field">
+        <label>Nama Pemesan</label>
+        <input type="text" id="inputNama" placeholder="Nama lengkap / username">
+      </div>
+      <div class="field">
+        <label>Nomor WhatsApp Aktif</label>
+        <input type="tel" id="inputWa" placeholder="Contoh: 62882020706799">
+      </div>
+      <div class="note">Setelah konfirmasi, WhatsApp akan terbuka otomatis dengan pesan order yang sudah tersusun rapi. Lampirkan gambar bukti pembayaran secara manual di chat (kamu bisa unduh dulu lewat tombol di bawah).</div>
+      <div class="modal-actions">
+        <button class="btn btn-ghost" onclick="goStep(2)">Kembali</button>
+        <button class="btn btn-primary" onclick="submitOrder()">Kirim ke Developer</button>
+      </div>
+    </div>
+
+    <!-- STEP 4: SELESAI -->
+    <div class="step" id="step4">
+      <div style="text-align:center; padding:10px 0;">
+        <div style="font-size:42px;">✅</div>
+        <h3 style="margin:10px 0 6px; font-family:var(--font-display);">Order Terkirim!</h3>
+        <p style="color:var(--muted); font-size:13px; margin-bottom:16px;">WhatsApp terbuka dengan pesan order otomatis. Jangan lupa lampirkan bukti pembayaran.</p>
+      </div>
+      <a id="downloadProof" class="btn btn-ghost" style="display:block; text-align:center; margin-bottom:10px;" download="bukti-pembayaran.png">⬇️ Download Bukti Pembayaran</a>
+      <button class="btn btn-primary" style="width:100%;" onclick="closeModal()">Selesai</button>
+    </div>
+  </div>
+</div>
+
+<script>
+/* ██████████████████████████████████████████████████████████
+   📝 PANDUAN EDIT CEPAT — BACA DULU SEBELUM UPLOAD WEBSITE INI
+   ──────────────────────────────────────────────────────────
+   Semua bagian yang WAJIB kamu ganti ditandai 🔧.
+   Tekan Ctrl+F lalu cari kata "🔧" untuk lompat ke tiap bagian.
+   JANGAN hapus tanda kutip (" ") atau koma (,) saat mengganti
+   teks, cukup ganti ISI di dalam tanda kutipnya saja supaya
+   tidak error.
+
+   🔧 1. CONFIG           → nomor WA, link QRIS, link saluran/grup
+   🔧 2. BOT_FEATURES     → menu "Tentang Bot" (penjelasan & fitur)
+   🔧 3. CATEGORIES       → nama paket, HARGA (di price:/PRICES_DEFAULT),
+                            THUMBNAIL (di thumbImg: "...") & benefit tiap paket
+   🔧 4. <video>/<audio>  → link video live wallpaper & musik
+        (cari tulisan GANTI-DENGAN-LINK... di bagian HTML atas)
+
+   Ringkasan cepat SEMUA link & harga ada di mana:
+   ┌─────────────────────┬───────────────────────────────────────┐
+   │ Nomor WA developer  │ CONFIG.developerWA                     │
+   │ Link saluran WA     │ CONFIG.channelLink                     │
+   │ Link grup WA        │ CONFIG.groupLink                       │
+   │ Merchant QRIS       │ CONFIG.qrisString                      │
+   │ Video background    │ <source src="..."> di tag <video>      │
+   │ Musik latar         │ <source src="..."> di tag <audio>      │
+   │ Thumbnail tiap paket│ thumbImg: "..." di tiap objek CATEGORIES│
+   │ Harga tiap paket    │ PRICES_DEFAULT / array di buildTiers()  │
+   │                     │ atau price: angka di dalam tiers:[...]  │
+   └─────────────────────┴───────────────────────────────────────┘
+█████████████████████████████████████████████████████████ */
+
+/* =========================================================
+   🔧 1. KONFIGURASI UTAMA
+========================================================= */
+const CONFIG = {
+  // 🔧 GANTI nomor WA developer. Format: 62xxxxxxxxxx (awali 62, tanpa +, tanpa spasi/strip)
+  developerWA: "62882020706799",
+
+  // 🔧 GANTI username Telegram developer (opsional, boleh dikosongkan "" kalau tidak dipakai)
+  telegram: "@Exploit_Zero777",
+
+  // 🔧 GANTI dengan merchant string QRIS ASLI kamu (didapat dari penyedia QRIS/bank/e-wallet)
+  qrisString: "https://raw.githubusercontent.com/ZrooPro/SaveDat2/main/uploads/20260711_125529_965_2o0m8e3y.jpg",
+
+  // Lama waktu QRIS tampil sebelum dianggap kedaluwarsa (menit). Boleh diubah bebas, angka saja.
+  countdownMinutes: 15,
+
+  // 🔧 GANTI dengan link saluran WhatsApp "VIORZZ AI V15 │ PUBLIC 🍀"
+  channelLink: "https://whatsapp.com/channel/0029VbCjbG4Dp2QEbuq92S2f",
+
+  // 🔧 GANTI dengan link grup WhatsApp bot
+  groupLink: "https://chat.whatsapp.com/Ds10Wdo5BB1Lm7pZbw3fOx?s=cl&p=a&ilr=1&amv=1"
+};
+
+/* =========================================================
+   🔧 2. TENTANG BOT — isi menu "Tentang Bot VIORZZ AI V15 🍀"
+   Ganti judul, deskripsi, dan daftar fitur sesuai bot WA kamu.
+   Boleh tambah/hapus baris di ABOUT_FEATURES bebas.
+========================================================= */
+const ABOUT = {
+  title: "Apa itu VIORZZ AI V15 🍀?", // 🔧 GANTI judul singkat
+  desc: "VIORZZ AI V15 🍀 adalah bot WhatsApp serba bisa dengan fitur AI chat, tools otomatis, dan menu hiburan, dirancang untuk penggunaan pribadi maupun grup. Ganti deskripsi ini dengan penjelasan singkat tentang bot kamu." // 🔧 GANTI deskripsi
+};
+
+const ABOUT_FEATURES = [
+  // 🔧 GANTI/tambah fitur bot kamu di sini. Format: { ic: emoji, title: "Nama Fitur", desc: "Penjelasan singkat" }
+  { ic:"🧠", title:"AI Chat", desc:"Ngobrol natural dengan AI langsung dari chat WhatsApp." },
+  { ic:"⚡", title:"Auto Reply", desc:"Balasan otomatis untuk pertanyaan & command yang sering dipakai." },
+  { ic:"⬇️", title:"Downloader", desc:"Unduh media dari berbagai platform hanya dengan kirim link." },
+  { ic:"🎨", title:"Sticker Maker", desc:"Ubah foto/video jadi stiker WhatsApp secara instan." },
+  { ic:"🛠️", title:"Tools Grup", desc:"Kelola grup lebih mudah: welcome, anti-spam, dan moderasi." },
+  { ic:"🎮", title:"Menu Hiburan", desc:"Game ringan & fitur seru untuk aktivitas grup sehari-hari." },
+  { ic:"🔄", title:"Convert Media", desc:"Konversi format file/media langsung dari chat." },
+  { ic:"🔔", title:"Notifikasi Otomatis", desc:"Pengingat & notifikasi terjadwal sesuai kebutuhanmu." }
+];
+
+/* =========================================================
+   🔧 3. DATA PAKET — nama, harga, thumbnail & benefit tiap paket
+   ──────────────────────────────────────────────────────────
+   💰 HARGA: tinggal ganti angkanya langsung (jangan pakai titik/koma,
+   angka polos aja, contoh 45000 = Rp45.000). Ada 2 macam:
+     - PRICES_DEFAULT / array harga di buildTiers(...)  → untuk paket
+       yang punya 5 durasi (1 Minggu s/d Permanent)
+     - price: 600000 dst di dalam tiers:[...]           → untuk paket
+       yang cuma 1 harga (Owner, Developer, Script, dll)
+
+   🖼️ THUMBNAIL: tiap kategori punya "thumbImg" — GANTI link di situ
+   dengan URL gambar kamu sendiri (upload dulu ke imgur/postimages/
+   Google Drive-share-public/dsb, lalu copy link gambarnya ke sini).
+   Kalau link belum diganti / gagal dimuat, otomatis fallback ke
+   emoji supaya tidak jadi ikon rusak.
+========================================================= */
+const DURATIONS = ["1 Minggu","1 Bulan","2 Bulan","3 Bulan","Permanent"];
+const PRICES_DEFAULT = [20000, 35000, 50000, 60000, 70000]; // 🔧 GANTI harga paket Premium di sini (urut sesuai DURATIONS)
+
+function buildTiers(prices, benefitsSets){
+  return DURATIONS.map((d,i)=>({
+    label:d,
+    price:prices[i],
+    benefits: benefitsSets[i] || benefitsSets[benefitsSets.length-1],
+    permanent: d === "Permanent"
+  }));
+}
+
+const CATEGORIES = [
+  {
+    id:"premium", icon:"⭐", title:"Akses Premium",
+    desc:"Buka fitur-fitur unggulan bot untuk penggunaan harian.",
+    thumb:"⭐",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat2/main/uploads/20260711_123430_856_9cb8tru6.jpg", // 🔧 GANTI dengan link gambar thumbnail paket Premium
+    tiers: buildTiers(PRICES_DEFAULT, [
+      ["Semua fitur dasar terbuka","Limit command diperluas","Support chat standar"],
+      ["Semua benefit 1 Minggu","Prioritas antrian command","Bebas iklan bot"],
+      ["Semua benefit 1 Bulan","Bonus akses fitur eksperimental"],
+      ["Semua benefit 2 Bulan","Diskon otomatis perpanjangan berikutnya"],
+      ["Semua benefit di atas berlaku selamanya","Tanpa perlu perpanjangan","Prioritas update fitur baru"]
+    ])
+  },
+  {
+    id:"vvip", icon:"👑", title:"Akses VVIP",
+    desc:"Level tertinggi untuk user — akses penuh tanpa batas.",
+    thumb:"👑",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_123729_365_tr3rjtyn.jpg", // 🔧 GANTI dengan link gambar thumbnail paket VVIP
+    tiers: buildTiers([23000,47000,58000,78000,85000], [ // 🔧 GANTI harga paket VVIP di sini
+      ["Semua benefit Premium","Limit command dihapus total","Badge VVIP di bot"],
+      ["Semua benefit 1 Minggu VVIP","Prioritas support tertinggi","Akses channel khusus VVIP"],
+      ["Semua benefit 1 Bulan VVIP","Slot fitur beta duluan"],
+      ["Semua benefit 2 Bulan VVIP","Konsultasi custom fitur ringan"],
+      ["VVIP seumur hidup","Semua fitur & update mendatang termasuk","Prioritas nomor satu di antrian support"]
+    ])
+  },
+  {
+    id:"sewabot", icon:"🤖", title:"Sewa Bot",
+    desc:"Sewa unit bot pribadi untuk toko/grup/komunitasmu sendiri.",
+    thumb:"🤖",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_123737_760_9vdbu76g.jpg", // 🔧 GANTI dengan link gambar thumbnail paket Sewa Bot
+    tiers: buildTiers([25000,40000,60000,80000,100000], [ // 🔧 GANTI harga paket Sewa Bot di sini
+      ["1 unit bot aktif 24 jam","Nama & profil bot bisa custom","Setup dasar dibantu developer"],
+      ["Semua benefit 1 Minggu","Custom menu balasan","Prioritas restart bila error"],
+      ["Semua benefit 1 Bulan","Backup database bot berkala"],
+      ["Semua benefit 2 Bulan","Konsultasi optimasi bot"],
+      ["Sewa selamanya, tanpa tagihan bulanan","Migrasi server dibantu penuh","Prioritas maintenance tertinggi"]
+    ])
+  },
+  {
+    id:"owner", icon:"🛡️", title:"Akses Owner",
+    desc:"Kontrol penuh atas instance bot: command owner & pengaturan inti.",
+    thumb:"🛡️",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_123900_554_m2wdo1e5.jpg", // 🔧 GANTI dengan link gambar thumbnail paket Owner
+    tiers:[
+      {label:"Akses Owner", price:120000, benefits:[ // 🔧 GANTI harga paket Owner di sini
+        "Full command owner","Akses pengaturan inti bot","Bisa broadcast ke user bot",
+        "Kontrol penuh tanpa batas waktu","Prioritas tertinggi dari developer"
+      ], permanent:true}
+    ]
+  },
+  {
+    id:"developer", icon:"🧠", title:"Akses Developer",
+    desc:"Akses level tertinggi: source code, deploy, dan kontrol sistem.",
+    thumb:"🧠",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_124001_053_dtv8yc5s.jpg", // 🔧 GANTI dengan link gambar thumbnail paket Developer
+    tiers:[
+      {label:"Akses Developer", price:150000, benefits:[ // 🔧 GANTI harga paket Developer di sini
+        "Akses source code inti","Hak deploy & update sistem","Bimbingan teknis langsung",
+        "Update source seumur project","Jalur komunikasi langsung prioritas"
+      ], permanent:true}
+    ]
+  },
+  {
+    id:"script", icon:"💾", title:"Script VIORZZ AI V15 🍀",
+    desc:"Beli source code bot untuk dikembangkan / dijalankan sendiri.",
+    thumb:"💾",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_124059_744_x9kwgojy.jpg", // 🔧 GANTI dengan link gambar thumbnail paket Script
+    tiers:[
+      {label:"Script Full Package", price:300000, benefits:["Source code inti bot","Fitur premium/VVIP siap pakai","Panel order otomatis (seperti web ini)","Panduan & support instalasi","Free update selama 3 kali"], permanent:true} // 🔧 GANTI harga Script di sini
+    ]
+  },
+  {
+    id:"reseller", icon:"🔁", title:"Reseller Script",
+    desc:"Jual ulang script dengan harga khusus reseller.",
+    thumb:"🔁",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_124101_150_vrvavvxk.jpg", // 🔧 GANTI dengan link gambar thumbnail paket Reseller
+    tiers:[
+      {label:"Reseller Script", price:400000, benefits:[ // 🔧 GANTI harga Reseller di sini
+        "Hak jual ulang unlimited","Harga modal termurah","Materi promosi disediakan",
+        "Support penuh + branding bebas","Prioritas update stok"
+      ], permanent:true}
+    ]
+  },
+  {
+    id:"partner", icon:"🤝", title:"Partner Script",
+    desc:"Kerja sama jangka panjang untuk pengembangan & distribusi.",
+    thumb:"🤝",
+    thumbImg:"https://raw.githubusercontent.com/ZrooPro/SaveDat1/main/uploads/20260711_124644_036_2n98sf7f.jpg", // 🔧 GANTI dengan link gambar thumbnail paket Partner
+    tiers:[
+      {label:"Partner Script", price:500000, benefits:[ // 🔧 GANTI harga Partner di sini
+        "Kerja sama eksklusif jangka panjang","Bisa Jual Script",
+        "Bisa Open Ress Script","Free Update Selamanya","Revenue share / kesepakatan khusus"
+      ], permanent:true}
+    ]
+  }
+];
+
+/* =========================================================
+   🖼️ RENDER TENTANG BOT
+========================================================= */
+document.getElementById('aboutTitle').textContent = ABOUT.title;
+document.getElementById('aboutDesc').textContent = ABOUT.desc;
+const infoGrid = document.getElementById('infoGrid');
+ABOUT_FEATURES.forEach(f=>{
+  const card = document.createElement('div');
+  card.className = 'info-card';
+  card.innerHTML = `<span class="ic">${f.ic}</span><h4>${f.title}</h4><p>${f.desc}</p>`;
+  infoGrid.appendChild(card);
+});
+
+/* =========================================================
+   🖼️ RENDER TABS + CARDS
+========================================================= */
+const tabsEl = document.getElementById('tabs');
+const mainEl = document.getElementById('mainContent');
+
+// tab khusus untuk section "Tentang Bot"
+const aboutTab = document.createElement('button');
+aboutTab.className = 'tab';
+aboutTab.textContent = 'ℹ️ Tentang Bot';
+aboutTab.dataset.cat = 'about';
+aboutTab.onclick = ()=> document.getElementById('about').scrollIntoView({behavior:'smooth', block:'start'});
+tabsEl.appendChild(aboutTab);
+
+function formatRupiah(n){
+  if(!n) return "Hubungi Developer";
+  return "Rp " + n.toLocaleString('id-ID');
+}
+
+CATEGORIES.forEach((cat, ci)=>{
+  const tab = document.createElement('button');
+  tab.className = 'tab';
+  tab.textContent = cat.icon + ' ' + cat.title;
+  tab.onclick = ()=> jumpToCategory(cat.id);
+  tab.dataset.cat = cat.id;
+  tabsEl.appendChild(tab);
+
+  const section = document.createElement('section');
+  section.className = 'category';
+  section.id = 'cat-' + cat.id;
+  section.innerHTML = `
+    <div class="category-head">
+      <div class="icon">${cat.icon}</div>
+      <div><h2>${cat.title}</h2><p>${cat.desc}</p></div>
+    </div>
+    <div class="grid">
+      ${cat.tiers.map((t,ti)=>`
+        <div class="card ${t.permanent?'tier-permanent':''}">
+          ${t.permanent ? '<div class="badge">Terbaik</div>' : ''}
+          <div class="thumb" data-fallback="${cat.thumb}"><img src="${cat.thumbImg}" alt="${cat.title}" onerror="this.replaceWith(Object.assign(document.createElement('span'),{className:'thumb-fallback',textContent:'${cat.thumb}'}))"></div>
+          <div class="body">
+            <div class="tier">${cat.title}</div>
+            <h3>${t.label}</h3>
+            <div class="price">${formatRupiah(t.price)}</div>
+            <ul>${t.benefits.map(b=>`<li>${b}</li>`).join('')}</ul>
+            <button class="order-btn" onclick='openOrder(${JSON.stringify({cat:cat.title, label:t.label, price:t.price}).replace(/'/g,"&apos;")})'>Order Sekarang</button>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+  `;
+  mainEl.appendChild(section);
+});
+
+function jumpToCategory(id){
+  document.getElementById('cat-' + id).scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+// scroll-spy: highlight tab of the category currently in view
+const catSections = Array.from(document.querySelectorAll('.category'));
+catSections.push(document.getElementById('about'));
+const spyObserver = new IntersectionObserver((entries)=>{
+  entries.forEach(entry=>{
+    if(entry.isIntersecting){
+      const id = entry.target.id.replace('cat-','');
+      document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.cat===id));
+    }
+  });
+}, { rootMargin: '-160px 0px -70% 0px' });
+catSections.forEach(s=>spyObserver.observe(s));
+
+/* =========================================================
+   🛒 ORDER MODAL LOGIC
+========================================================= */
+let currentOrder = null;
+let countdownTimer = null;
+let proofDataUrl = null;
+
+function genOrderId(){
+  const n = Math.floor(1000 + Math.random()*9000);
+  return 'VRZ-' + Date.now().toString().slice(-6) + '-' + n;
+}
+
+function openOrder(data){
+  currentOrder = { ...data, id: genOrderId() };
+  document.getElementById('orderIdDisplay').textContent = '#' + currentOrder.id;
+  document.getElementById('sumKategori').textContent = currentOrder.cat;
+  document.getElementById('sumDurasi').textContent = currentOrder.label;
+  document.getElementById('sumHarga').textContent = formatRupiah(currentOrder.price);
+  document.getElementById('sumHarga2').textContent = formatRupiah(currentOrder.price);
+  document.getElementById('modalTitle').textContent = currentOrder.label + ' — ' + currentOrder.cat;
+
+  // reset form
+  document.getElementById('inputNama').value = '';
+  document.getElementById('inputWa').value = '';
+  document.getElementById('proofPreview').style.display = 'none';
+  document.getElementById('uploadLabel').textContent = '📎 Klik untuk upload screenshot bukti bayar';
+  document.getElementById('uploadBox').classList.remove('has-file');
+  document.getElementById('proofInput').value = '';
+  proofDataUrl = null;
+
+  goStep(1);
+  document.getElementById('modalOverlay').classList.add('open');
+}
+
+function closeModal(){
+  document.getElementById('modalOverlay').classList.remove('open');
+  clearInterval(countdownTimer);
+}
+
+function goStep(n){
+  document.querySelectorAll('.step').forEach(s=>s.classList.remove('active'));
+  document.getElementById('step'+n).classList.add('active');
+  if(n===2){
+    // generate QRIS image via public QR generator using merchant string
+    const qrData = encodeURIComponent(CONFIG.qrisString + '|' + currentOrder.id + '|' + currentOrder.price);
+    document.getElementById('qrisImg').src = 'https://api.qrserver.com/v1/create-qr-code/?size=260x260&data=' + qrData;
+    startCountdown();
+  }
+}
+
+function startCountdown(){
+  clearInterval(countdownTimer);
+  let secs = CONFIG.countdownMinutes * 60;
+  const el = document.getElementById('countdown');
+  function tick(){
+    const m = String(Math.floor(secs/60)).padStart(2,'0');
+    const s = String(secs%60).padStart(2,'0');
+    el.innerHTML = m+':'+s+'<span>Sisa waktu pembayaran</span>';
+    if(secs<=0){
+      clearInterval(countdownTimer);
+      el.innerHTML = '00:00<span>Waktu habis — silakan order ulang</span>';
+      return;
+    }
+    secs--;
+  }
+  tick();
+  countdownTimer = setInterval(tick, 1000);
+}
+
+// upload bukti pembayaran
+document.getElementById('proofInput').addEventListener('change', function(e){
+  const file = e.target.files[0];
+  if(!file) return;
+  const reader = new FileReader();
+  reader.onload = function(ev){
+    proofDataUrl = ev.target.result;
+    const prev = document.getElementById('proofPreview');
+    prev.src = proofDataUrl;
+    prev.style.display = 'block';
+    document.getElementById('uploadLabel').textContent = '✅ ' + file.name;
+    document.getElementById('uploadBox').classList.add('has-file');
+  };
+  reader.readAsDataURL(file);
+});
+
+function submitOrder(){
+  const nama = document.getElementById('inputNama').value.trim();
+  const wa = document.getElementById('inputWa').value.trim();
+
+  if(!nama){ showToast('Isi nama pemesan dulu ya.'); return; }
+  if(!wa || wa.length < 9){ showToast('Isi nomor WhatsApp yang valid.'); return; }
+  if(!proofDataUrl){ showToast('Upload bukti pembayaran dulu.'); return; }
+
+  const now = new Date();
+  const waktu = now.toLocaleString('id-ID', { dateStyle:'medium', timeStyle:'short' });
+
+  const pesan =
+`VIORZZ AI V15 🍀 — ORDER BARU
+━━━━━━━━━━━━━━━━━━
+🆔 Order ID   : ${currentOrder.id}
+📦 Kategori   : ${currentOrder.cat}
+⏳ Paket      : ${currentOrder.label}
+💰 Total      : ${formatRupiah(currentOrder.price)}
+━━━━━━━━━━━━━━━━━━
+👤 Nama       : ${nama}
+📱 No. WA     : ${wa}
+🕒 Waktu Order: ${waktu}
+━━━━━━━━━━━━━━━━━━
+📎 Bukti pembayaran menyusul di chat ini (lihat lampiran).
+Mohon segera diproses ya, terima kasih! 🙏`;
+
+  const waLink = 'https://wa.me/' + CONFIG.developerWA + '?text=' + encodeURIComponent(pesan);
+
+  // siapkan tombol download bukti
+  const dl = document.getElementById('downloadProof');
+  dl.href = proofDataUrl;
+
+  window.open(waLink, '_blank');
+  goStep(4);
+}
+
+/* =========================================================
+   🎧 MUSIK LATAR
+========================================================= */
+const bgm = document.getElementById('bgm');
+const musicBtn = document.getElementById('musicBtn');
+let musicOn = false;
+musicBtn.onclick = ()=>{
+  musicOn = !musicOn;
+  if(musicOn){
+    bgm.play().catch(()=> showToast('Tambahkan link musik di CONFIG untuk mengaktifkan audio.'));
+    musicBtn.textContent = '🔊';
+  } else {
+    bgm.pause();
+    musicBtn.textContent = '🔇';
+  }
+};
+
+/* =========================================================
+   🔔 TOAST
+========================================================= */
+let toastTimer;
+function showToast(msg){
+  const t = document.getElementById('toast');
+  t.textContent = msg;
+  t.classList.add('show');
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(()=> t.classList.remove('show'), 2600);
+}
+
+/* =========================================================
+   🚀 BOOT SEQUENCE
+========================================================= */
+window.addEventListener('load', ()=>{
+  setTimeout(()=> document.getElementById('boot').classList.add('hide'), 1900);
+});
+
+// CTA chat developer
+document.getElementById('ctaWa').href = 'https://wa.me/' + CONFIG.developerWA + '?text=' + encodeURIComponent('Halo developer VIORZZ AI V15, saya mau tanya-tanya dulu 🍀');
+// CTA saluran & grup
+document.getElementById('ctaChannel').href = CONFIG.channelLink;
+document.getElementById('ctaGroup').href = CONFIG.groupLink;
+document.getElementById('footerChannel').href = CONFIG.channelLink;
+document.getElementById('footerGroup').href = CONFIG.groupLink;
+
+/* =========================================================
+   ✨ FALLBACK ANIMATED BACKGROUND (jika video belum diisi)
+   Partikel mengambang bergaya cyber-anime, ringan & otomatis
+========================================================= */
+const canvas = document.getElementById('bgCanvas');
+const ctx = canvas.getContext('2d');
+let particles = [];
+function resizeCanvas(){ canvas.width = innerWidth; canvas.height = innerHeight; }
+resizeCanvas();
+window.addEventListener('resize', resizeCanvas);
+
+function initParticles(){
+  particles = Array.from({length:60}, ()=>({
+    x:Math.random()*canvas.width,
+    y:Math.random()*canvas.height,
+    r:Math.random()*2+0.6,
+    dx:(Math.random()-0.5)*0.3,
+    dy:(Math.random()-0.5)*0.3,
+    color: Math.random()>0.5 ? '255,46,136' : '35,240,255',
+    a: Math.random()*0.5+0.2
+  }));
+}
+initParticles();
+
+function animateParticles(){
+  ctx.clearRect(0,0,canvas.width,canvas.height);
+  particles.forEach(p=>{
+    p.x += p.dx; p.y += p.dy;
+    if(p.x<0||p.x>canvas.width) p.dx*=-1;
+    if(p.y<0||p.y>canvas.height) p.dy*=-1;
+    ctx.beginPath();
+    ctx.arc(p.x,p.y,p.r,0,Math.PI*2);
+    ctx.fillStyle = `rgba(${p.color},${p.a})`;
+    ctx.shadowBlur = 8;
+    ctx.shadowColor = `rgba(${p.color},0.8)`;
+    ctx.fill();
+  });
+  requestAnimationFrame(animateParticles);
+}
+animateParticles();
+
+// jika video background gagal load (belum diganti link-nya), sembunyikan agar tidak broken-icon
+document.getElementById('bgVideo').addEventListener('error', function(){
+  this.style.display = 'none';
+});
+</script>
+</body>
+</html>
